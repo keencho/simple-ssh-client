@@ -369,5 +369,9 @@
       "copied": "{chars}자 복사됨",
       "copiedLines": "{lines}줄 · {chars}자 복사됨"
     }
+  },
+  "update": {
+    "title": "업데이트",
+    "body": "새 버전 {version} 이 있습니다 (현재 {current}).\n\n지금 설치하면 앱이 재시작되고 열린 SSH 연결이 모두 끊어집니다."
   }
 }

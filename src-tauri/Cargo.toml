@@ -1,6 +1,6 @@
 [package]
 name = "simple-ssh-client"
-version = "1.0.7"
+version = "1.0.8"
 edition = "2021"
 
 [build-dependencies]
@@ -24,3 +24,5 @@ async-trait = "0.1"
 portable-pty = "0.8"
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 keyring = { version = "3", features = ["windows-native", "apple-native", "linux-native"] }
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"

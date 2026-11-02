@@ -1,4 +1,6 @@
 import { mount } from "svelte";
+import { check } from "@tauri-apps/plugin-updater";
+import { relaunch } from "@tauri-apps/plugin-process";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getTheme, applyUiTheme } from "./themes";
 import App from "./App.svelte";
@@ -207,6 +209,24 @@ function renderShell() {
   });
 }
 
+// 설치하면 앱이 재시작되면서 열린 SSH 연결이 전부 끊기므로 항상 먼저 묻는다.
+// 오프라인이거나 GitHub 응답이 없으면 조용히 넘어간다.
+async function checkForUpdate() {
+  try {
+    const update = await check();
+    if (!update) return;
+    const ok = await customConfirm(
+      t("update.body", { version: update.version, current: update.currentVersion }),
+      t("update.title"),
+    );
+    if (!ok) return;
+    await update.downloadAndInstall();
+    await relaunch();
+  } catch (e) {
+    console.warn("update check failed", e);
+  }
+}
+
 if (!IS_TERMINAL_WINDOW) {
   (async () => {
     // Pre-apply saved theme before first paint to avoid default→saved flash.
@@ -219,5 +239,6 @@ if (!IS_TERMINAL_WINDOW) {
     // restored size silently; showing here = no flash).
     try { await getCurrentWindow().show(); } catch {}
     await loadData();
+    void checkForUpdate();
   })();
 }

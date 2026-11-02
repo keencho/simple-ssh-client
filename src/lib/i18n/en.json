@@ -369,5 +369,9 @@
       "copied": "Copied {chars} characters",
       "copiedLines": "Copied {lines} lines · {chars} characters"
     }
+  },
+  "update": {
+    "title": "Update",
+    "body": "A new version {version} is available (current {current}).\n\nInstalling now restarts the app and closes all open SSH connections."
   }
 }
