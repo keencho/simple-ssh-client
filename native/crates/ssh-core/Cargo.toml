@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+# 업데이트 확인·받기. TLS 는 Windows 기본(schannel) 이라 NASM 같은 빌드 도구가 필요 없음
+reqwest = { version = "0.13", default-features = false, features = ["native-tls", "http2"] }
+minisign-verify = "0.2"
+base64 = "0.22"
 sys-locale = "0.3"
 serde.workspace = true
 serde_json.workspace = true

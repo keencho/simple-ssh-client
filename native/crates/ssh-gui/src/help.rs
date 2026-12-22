@@ -3,7 +3,7 @@
 //! 표시 설명은 화면에 나오는 모양 그대로 그리고, 단축키는 keymap 에서 바로 읽어 바꾼 키도 맞게 보인다.
 
 use gpui_kit::assets::IconName;
-use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::{h_flex, v_flex, Icon, Sizable};
 use gpui_kit::*;
 use ssh_core::i18n::tr;

@@ -1,76 +1,111 @@
 name: Release
 
+# main 에 native/Cargo.toml 버전을 올려 푸시하면, 아직 없는 태그일 때 v<버전> Release 를 만든다.
+# 설치 파일 + 업데이트 서명 + latest.json. 깔린 앱(옛 Tauri 1.x 포함)은 latest.json 을 보고 스스로 업데이트한다.
 on:
   push:
     branches:
       - main
     paths:
-      - 'package.json'
+      - 'native/Cargo.toml'
       - '.github/workflows/release.yml'
+  workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    outputs:
-      should_release: ${{ steps.check.outputs.should_release }}
-      version: ${{ steps.check.outputs.version }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Check if tag exists
-        id: check
-        run: |
-          VERSION=$(jq -r .version package.json)
-          TAG="v$VERSION"
-          if git ls-remote --tags origin "$TAG" | grep -q "$TAG"; then
-            echo "Tag $TAG already exists, skipping release"
-            echo "should_release=false" >> $GITHUB_OUTPUT
-          else
-            echo "Tag $TAG does not exist, releasing"
-            echo "should_release=true" >> $GITHUB_OUTPUT
-            echo "version=$VERSION" >> $GITHUB_OUTPUT
-          fi
-
   release:
-    needs: check
-    if: needs.check.outputs.should_release == 'true'
     runs-on: windows-latest
-
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: npm
+          fetch-depth: 0
+
+      - name: Version
+        id: ver
+        run: |
+          VER=$(grep -m1 '^version = ' native/Cargo.toml | sed 's/version = "\(.*\)"/\1/')
+          echo "version $VER"
+          if git rev-parse -q --verify "refs/tags/v$VER" >/dev/null; then
+            echo "v$VER already released, skipping"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "VERSION=$VER" >> "$GITHUB_ENV"
+          echo "TAG=v$VER" >> "$GITHUB_ENV"
 
       - uses: dtolnay/rust-toolchain@stable
+        if: steps.ver.outputs.skip != 'true'
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: swatinem/rust-cache@v2
+        if: steps.ver.outputs.skip != 'true'
         with:
-          workspaces: src-tauri
+          workspaces: native
 
-      - run: npm ci
-
-      - name: Create GitHub Release
-        id: create_release
-        uses: softprops/action-gh-release@v2
+      - uses: actions/setup-node@v4
+        if: steps.ver.outputs.skip != 'true'
         with:
-          tag_name: v${{ needs.check.outputs.version }}
-          name: 'Simple SSH Manager v${{ needs.check.outputs.version }}'
-          generate_release_notes: true
-          draft: false
-          prerelease: false
+          node-version: 22
 
-      - name: Build & Upload
-        uses: tauri-apps/tauri-action@v0
+      - name: Test
+        if: steps.ver.outputs.skip != 'true'
+        working-directory: native
+        run: cargo test --workspace
+
+      - name: Build
+        if: steps.ver.outputs.skip != 'true'
+        working-directory: native
+        run: cargo build --release -p ssh-gui
+
+      # cargo-packager 는 exe 를 빌드하지 않고 target/release 의 exe 를 묶기만 함
+      - name: Installer
+        if: steps.ver.outputs.skip != 'true'
+        working-directory: native
+        run: |
+          cargo install cargo-packager --locked --version 0.11.8
+          cargo packager --release -p ssh-gui
+          SRC=$(ls target/release/*_"$VERSION"_x64-setup.exe | head -1)
+          [ -f "$SRC" ] || { ls target/release; echo "installer not found"; exit 1; }
+          mkdir -p ../dist-release
+          cp "$SRC" "../dist-release/simple-ssh-client_${VERSION}_x64-setup.exe"
+
+      - name: Sign for updater
+        if: steps.ver.outputs.skip != 'true'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # 업데이터 서명 (설치된 앱이 latest.json 서명을 이 키의 공개키로 검증한다)
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        with:
-          releaseId: ${{ steps.create_release.outputs.id }}
+        run: |
+          SETUP="dist-release/simple-ssh-client_${VERSION}_x64-setup.exe"
+          npx --yes @tauri-apps/cli@2 signer sign "$SETUP"
+          [ -f "$SETUP.sig" ] || { echo "signing failed"; exit 1; }
+
+      - name: Publish
+        if: steps.ver.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          SETUP="simple-ssh-client_${VERSION}_x64-setup.exe"
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "Simple SSH Client v$VERSION" --generate-notes --latest \
+            "dist-release/$SETUP" "dist-release/$SETUP.sig"
+          URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$SETUP"
+          # 옛 Tauri 앱은 windows-x86_64-nsis → windows-x86_64 순으로 찾는다
+          node -e '
+            const fs = require("fs");
+            const [ver, url, sigFile, out] = process.argv.slice(1);
+            const entry = { signature: fs.readFileSync(sigFile, "utf8").trim(), url };
+            fs.writeFileSync(out, JSON.stringify({
+              version: ver,
+              notes: "",
+              pub_date: new Date().toISOString(),
+              platforms: { "windows-x86_64": entry, "windows-x86_64-nsis": entry },
+            }, null, 2));
+          ' "$VERSION" "$URL" "dist-release/$SETUP.sig" dist-release/latest.json
+          gh release upload "$TAG" dist-release/latest.json

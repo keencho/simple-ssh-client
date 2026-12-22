@@ -458,6 +458,18 @@ impl SshWindow {
             .child(group(tr("로그 폴더"), vec![line(tr("위치"), path), line(tr("폴더"), buttons), line(tr("로그 파일"), clear)], pal))
     }
 
+    fn update_row(&self, cx: &mut Context<Self>) -> impl IntoElement {
+        let pal = self.pal;
+        let u = &self.upd;
+        let msg = u.msg.clone();
+        let button = match (&u.release, u.busy) {
+            (_, true) => None,
+            (Some(r), false) => Some(Button::new("upd-install").label(ssh_core::i18n::trf("{} 설치", &[&r.version])).small().primary().on_click(cx.listener(|this, _, _, cx| this.ask_update(cx)))),
+            (None, false) => Some(Button::new("upd-check").label(tr("확인")).small().outline().on_click(cx.listener(|this, _, _, cx| this.check_update(false, cx)))),
+        };
+        h_flex().gap_2().when_some(msg, |e, m| e.child(div().text_xs().text_color(pal.dim).child(m))).children(button)
+    }
+
     fn set_app(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let pal = self.pal;
         let sessions = h_flex()
@@ -491,6 +503,7 @@ impl SshWindow {
                         }),
                 ),
                 line(tr("세션 파일"), sessions),
+                line(tr("업데이트"), self.update_row(cx)),
             ],
             pal,
         ))

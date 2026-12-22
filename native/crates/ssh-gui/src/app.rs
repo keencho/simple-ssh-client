@@ -124,7 +124,8 @@ pub struct SshWindow {
     pub focus: FocusHandle,
     tab_scroll: ScrollHandle,
     /// 파일 전송용 (SFTP)
-    rt: std::sync::Arc<tokio::runtime::Runtime>,
+    pub rt: std::sync::Arc<tokio::runtime::Runtime>,
+    pub upd: crate::updater::UpdateState,
     _subs: Vec<Subscription>,
     _tasks: Vec<Task<()>>,
 }
@@ -202,6 +203,7 @@ impl SshWindow {
         let theme = prefs.theme(system_dark);
         crate::theme::apply(theme, "Pretendard", MONO, 14.0, cx);
         let mut tasks = vec![];
+        tasks.extend(Self::auto_update_task(cx));
         if let Some(port) = crate::devctl::port_from_args() {
             let rx = crate::devctl::start(port);
             tasks.push(cx.spawn_in(window, async move |this, cx| loop {
@@ -262,6 +264,7 @@ impl SshWindow {
             focus,
             tab_scroll: ScrollHandle::new(),
             rt: std::sync::Arc::new(tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("tokio 런타임")),
+            upd: Default::default(),
             _subs: subs,
             _tasks: tasks,
         }
@@ -1397,7 +1400,22 @@ impl SshWindow {
         } else {
             row = row.child(trf("세션 {}", &[&self.data.sessions.len().to_string()])).child(div().flex_1());
         }
+        let upd = self.upd.release.as_ref().map(|r| (r.version.clone(), self.upd.busy));
         row.when_some(self.toast.as_ref(), |e, (t, seq)| e.child(crate::anim::rise(div().text_color(pal.accent).child(t.clone()), ("toast", *seq as usize))))
+            .when_some(upd, |e, (v, busy)| {
+                e.child(crate::anim::pulse(
+                    div()
+                        .id("update")
+                        .px_1p5()
+                        .rounded_sm()
+                        .cursor_pointer()
+                        .text_color(pal.accent)
+                        .hover(|s| s.bg(pal.raised))
+                        .child(if busy { trf("{} 받는 중", &[&v]) } else { trf("업데이트 {}", &[&v]) })
+                        .on_click(cx.listener(|this, _, _, cx| this.ask_update(cx))),
+                    "update-pulse",
+                ))
+            })
             .child(format!("v{}", env!("CARGO_PKG_VERSION")))
     }
 

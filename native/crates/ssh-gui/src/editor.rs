@@ -46,6 +46,8 @@ pub enum Confirm {
     DeleteSession(String, String),
     DeleteFolder(String, String),
     Import(PathBuf),
+    /// 열린 셸이 있을 때 업데이트
+    Update,
 }
 
 /// 구독은 창이 떠 있는 동안 들고 있기만 함
@@ -269,6 +271,7 @@ impl SshWindow {
             Confirm::DeleteFolder(id, _) => {
                 self.commit(cx, |d| d.remove_folder(&id));
             }
+            Confirm::Update => self.install_update(cx),
             Confirm::Import(path) => match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|s| serde_json::from_str::<SessionsData>(&s).map_err(|e| trf("세션 파일 모양이 아닙니다 ({})", &[&e.to_string()]))) {
                 Ok(new) => {
                     if self.commit(cx, |d| *d = new) {
@@ -343,6 +346,7 @@ impl SshWindow {
                 let (t, m, ok) = match c {
                     Confirm::DeleteSession(_, n) => (trf("{} 지우기", &[n]), tr("저장된 비밀번호도 같이 지웁니다").to_string(), tr("지우기")),
                     Confirm::DeleteFolder(_, n) => (trf("{} 폴더 지우기", &[n]), tr("안의 세션은 폴더 없음으로 옮깁니다").to_string(), tr("지우기")),
+                    Confirm::Update => (tr("업데이트").to_string(), trf("열린 셸 {}개가 끊기고 새 버전으로 다시 시작합니다", &[&self.shells_open().to_string()]), tr("업데이트")),
                     Confirm::Import(p) => (tr("세션 가져오기").to_string(), trf("지금 세션 목록을 {} 의 내용으로 바꿉니다", &[&p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()]), tr("가져오기")),
                 };
                 (t, div().px_5().py_4().text_sm().text_color(pal.dim).child(m).into_any_element(), ok, true, 400.0)

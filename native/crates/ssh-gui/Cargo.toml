@@ -28,5 +28,28 @@ devshot = ["gpui-kit/test-support"]
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_Console"] }
 
+# 설치 파일: native 폴더에서 `cargo build --release -p ssh-gui && cargo packager --release -p ssh-gui`
+# → target/release/simple-ssh-client_<버전>_x64-setup.exe
+# 옛 Tauri 앱(1.x)과 이름·식별자가 같아 같은 폴더(%LOCALAPPDATA%\Simple SSH Client)에 덮어 설치된다
+[package.metadata.packager]
+product-name = "Simple SSH Client"
+identifier = "com.simplesshclient.app"
+description = "Simple SSH Client"
+publisher = "simplesshclient"
+formats = ["nsis"]
+out-dir = "../../target/release"
+binaries = [{ path = "simple-ssh-client", main = true }]
+icons = ["../../assets/icon/app.ico"]
+# 최신 ConPTY 를 exe 옆에 (portable-pty 가 exe 옆 conpty.dll 을 먼저 씀)
+resources = [
+  { src = "../../assets/conpty/conpty.dll", target = "conpty.dll" },
+  { src = "../../assets/conpty/OpenConsole.exe", target = "OpenConsole.exe" },
+  { src = "../../assets/conpty/LICENSE", target = "conpty-LICENSE.txt" },
+]
+
+[package.metadata.packager.nsis]
+installer-icon = "../../assets/icon/app.ico"
+installMode = "currentUser"
+
 [build-dependencies]
 winresource = "0.1"

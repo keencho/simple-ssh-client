@@ -263,4 +263,16 @@ pub static EN: &[(&str, &str)] = &[
     ("SFTP 를 열지 못했습니다", "Could not open SFTP"),
     ("취소함", "Canceled"),
     ("쓰기 실패", "Write failed"),
+    // update
+    ("업데이트", "Update"),
+    ("확인", "Check"),
+    ("서명이 맞지 않습니다", "Signature does not match"),
+    ("확인 중", "Checking"),
+    ("최신 버전", "Up to date"),
+    ("확인하지 못했습니다", "Could not check"),
+    ("{} 받는 중", "Downloading {}"),
+    ("업데이트하지 못했습니다", "Update failed"),
+    ("업데이트 {}", "Update {}"),
+    ("{} 설치", "Install {}"),
+    ("열린 셸 {}개가 끊기고 새 버전으로 다시 시작합니다", "{} open shells will close and the app restarts on the new version"),
 ];

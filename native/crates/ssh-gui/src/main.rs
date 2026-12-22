@@ -5,6 +5,7 @@ mod anim;
 mod app;
 mod devctl;
 mod editor;
+mod updater;
 mod files;
 mod help;
 mod instance;
