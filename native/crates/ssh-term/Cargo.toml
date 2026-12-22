@@ -1,0 +1,14 @@
+[package]
+name = "ssh-term"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+alacritty_terminal.workspace = true
+portable-pty.workspace = true
+linkify = "0.12"
+open = "5"
+
+[target.'cfg(windows)'.dependencies]
+win32job = "2"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading"] }

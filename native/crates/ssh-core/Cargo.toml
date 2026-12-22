@@ -1,0 +1,17 @@
+[package]
+name = "ssh-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+sys-locale = "0.3"
+serde.workspace = true
+serde_json.workspace = true
+dirs = "6"
+tokio = { version = "1", features = ["sync", "time", "io-util", "macros", "rt", "rt-multi-thread", "net"] }
+# aws-lc-rs(기본)는 NASM 이 있어야 빌드됨 → ring 사용
+russh = { version = "0.66", default-features = false, features = ["ring", "flate2", "cipher-aes-cbc", "cipher-aes-ctr", "cipher-aes-gcm", "kex-dh", "kex-ecdh", "kex-mlkem", "kex-mlkem-nistp", "key-ecdsa", "key-rsa", "key-encryption", "hash-sha1"] }
+russh-sftp = "4.0.0"
+# 옛 앱과 같은 서비스 이름으로 Windows 자격 증명 관리자에 비밀번호 저장
+keyring = { version = "3", features = ["windows-native"] }
+uuid = { version = "1", features = ["v4"] }

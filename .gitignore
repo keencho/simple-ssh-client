@@ -13,3 +13,5 @@ taskbar_screenshot.png
 src-tauri/icons/_kc_*
 src-tauri/icons/_ks_*
 src-tauri/icons/_cmp_*
+
+native/target/

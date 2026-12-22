@@ -1,0 +1,32 @@
+[package]
+name = "ssh-gui"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "simple-ssh-client"
+path = "src/main.rs"
+
+[dependencies]
+ssh-term.workspace = true
+ssh-core.workspace = true
+gpui-kit = "0.11"
+futures = "0.3"
+serde.workspace = true
+serde_json.workspace = true
+raw-window-handle = "0.6"
+open = "5"
+tokio = { version = "1", features = ["rt-multi-thread", "time"] }
+dirs = "6"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+russh-sftp = "4"
+
+[features]
+# 개발 확인용: 앱이 자기 화면을 PNG 로 저장 (조종 통로 `shot`). 평소 빌드엔 안 들어감
+devshot = ["gpui-kit/test-support"]
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_Console"] }
+
+[build-dependencies]
+winresource = "0.1"
